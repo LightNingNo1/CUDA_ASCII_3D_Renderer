@@ -14,12 +14,16 @@
 #include "renderer/Object/Sphere.cuh"
 #include "renderer/Object/Triangle.cuh"
 #include <windows.h>
+#include "renderer/Image/ImageBuffer.cuh"
 
 constexpr char ASCII_GRADIENT[] =
-    " .'`^\",:;Il!i~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+    " .`-':=+*ox%#@";
 
 constexpr int ASCII_GRADIENT_SIZE =
     sizeof(ASCII_GRADIENT) - 1;
+
+#define IMAGE_WIDTH     240
+#define IMAGE_HEIGHT    135
 
 float rgbToBrightness(const Pixel& color) {
     return (0.299f * color.r
@@ -61,13 +65,11 @@ void setConsoleFont(int width, int height) {
 
 int main() {
 
-    // ==========================================
-    // 1. 初始化相机
-    // ==========================================
+    // 初始化相机
 
     CameraData camera;
 
-    // 按照你当前 CameraData 的实际构造接口调整
+    // 按照当前 CameraData 的实际构造接口调整
     camera.position = Vector3(0.0f, 0.0f, 0.0f);
     camera.target = Vector3(0.0f, 0.0f, -5.0f);
     camera.worldUp = Vector3(0.0f, 1.0f, 0.0f);
@@ -87,9 +89,7 @@ int main() {
     }
 
 
-    // ==========================================
-    // 2. 构建 CPU 场景
-    // ==========================================
+    // 构建 CPU 场景
 
     HittableList world;
 
@@ -99,128 +99,95 @@ int main() {
         2.0f
     ));
 
-    // 如果你的 HittableList / Triangle 接口不同，
-    // 这里暂时不添加三角形。
 
-
-    // ==========================================
-    // 3. 创建 GPU 管理器
-    // ==========================================
+    // 创建 GPU 管理器
 
     GPUCameraManager cameraManager;
     GPUSceneManager sceneManager;
 
 
-    // ==========================================
-    // 4. 上传相机数据
-    // ==========================================
+    // 上传相机数据
 
     cameraManager.upload(camera);
 
-
-    // ==========================================
-    // 5. 上传场景数据
-    // ==========================================
+    // 上传场景数据
 
     sceneManager.update(world);
 
+    // 设置图像分辨率
 
-    // ==========================================
-    // 6. 设置图像分辨率
-    // ==========================================
+    ImageBuffer image(IMAGE_WIDTH, IMAGE_HEIGHT);
 
-    const int imageWidth = 160;
-    const int imageHeight = 90;
-
-    const int pixelCount = imageWidth * imageHeight;
-
-
-    // ==========================================
-    // 7. 分配 GPU 命中结果数组
-    // ==========================================
+    // 分配 GPU 命中结果数组
 
     Pixel* devicePixels = nullptr;
 
     CHECK(cudaMalloc(
         reinterpret_cast<void**>(&devicePixels),
-        static_cast<size_t>(pixelCount) * sizeof(Pixel)
+        image.size() * sizeof(Pixel)
     ));
 
 
-    // ==========================================
-    // 8. 配置 Block 和 Grid
-    // ==========================================
+    // 配置 Block 和 Grid
 
     dim3 block(16, 16);
 
     dim3 grid(
-        (imageWidth + block.x - 1) / block.x,
-        (imageHeight + block.y - 1) / block.y
+        (IMAGE_WIDTH + block.x - 1) / block.x,
+        (IMAGE_HEIGHT + block.y - 1) / block.y
     );
 
 
-    // ==========================================
-    // 9. 启动 GPU Kernel
-    // ==========================================
+    // 启动 GPU Kernel
 
     rayHitTestKernel<<<grid, block>>>(
         cameraManager.getDeviceCamera(),
         sceneManager.getDeviceScene(),
         devicePixels,
-        imageWidth,
-        imageHeight
+        IMAGE_WIDTH,
+        IMAGE_HEIGHT
     );
 
-
-    // ==========================================
-    // 10. 检查 Kernel 执行状态
-    // ==========================================
+    // 检查 Kernel 执行状态
 
     CHECK(cudaGetLastError());
     CHECK(cudaDeviceSynchronize());
 
-
-    // ==========================================
-    // 11. 将结果复制回 CPU
-    // ==========================================
-
-    std::vector<Pixel> hostPixels(pixelCount);
+    // 将结果复制回 CPU
 
     CHECK(cudaMemcpy(
-        hostPixels.data(),
+        image.data(),
         devicePixels,
-        static_cast<size_t>(pixelCount) * sizeof(Pixel),
+        image.size() * sizeof(Pixel),
         cudaMemcpyDeviceToHost
     ));
 
+    if (image.savePPM("render.ppm")) {
+        std::cout << "Image saved: render.ppm\n";
+    } else {
+        std::cerr << "Failed to save image!\n";
+    }
 
-
-    // ==========================================
-    // 13. 输出测试结果
-    // ==========================================
+    // 输出测试结果
 
     std::cout << "========== Ray Tracing Test ==========\n";
 
-    std::cout << "Image Width : " << imageWidth << '\n';
-    std::cout << "Image Height: " << imageHeight << '\n';
-    std::cout << "Pixel Count : " << pixelCount << '\n';
+    std::cout << "Image Width : " << IMAGE_WIDTH << '\n';
+    std::cout << "Image Height: " << IMAGE_HEIGHT << '\n';
+    std::cout << "Pixel Count : " << image.size() << '\n';
 
-    for (int y = 0; y < imageHeight; y++) {
+    for (int y = 0; y < IMAGE_HEIGHT; y++) {
 
-        for (int x = 0; x < imageWidth; x++) {
+        for (int x = 0; x < IMAGE_WIDTH; x++) {
 
-            int index = y * imageWidth + x;
-
-            std::cout << rgbToASCII(hostPixels[index]);
+            std::cout << rgbToASCII(image.getPixel(x, y));
         }
 
         std::cout << '\n';
     }
 
 
-    // ==========================================
-    // 14. 释放 GPU 显存
-    // ==========================================
+    // 释放 GPU 显存
 
     CHECK(cudaFree(devicePixels));
 

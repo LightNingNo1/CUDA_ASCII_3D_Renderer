@@ -13,7 +13,9 @@
 #include "GPUScene/GPUScene.cuh"
 #include "GPUScene/GPUSceneHit.cuh"
 #include "Hit/HitRecord.cuh"
+#include "Image/Color.cuh"
 #include "Image/Pixel.cuh"
+#include "Image/ImageBuffer.cuh"
 
 // 每个线程负责一个像素的射线求交
 __global__
@@ -57,17 +59,19 @@ void rayHitTestKernel(
         record
     );
 
-    uint8_t k = 0.0f;
-
     if (hit) {
-        float brightness = 1.0f - (record.t - 4.0f) / 3.0f;
+        Vector3 lightDirection (-1.0f, 1.0f, 1.0f);
+        lightDirection = lightDirection.normalized();
 
-        brightness = fminf(fmaxf(brightness, 0.0f), 1.0f);
+        Color albedo(1.0f, 1.0f, 1.0f);
 
-        k = static_cast<unsigned char>(255.0f * brightness);
+        Color color = albedo.calculateDiffuseColor(record.normal, lightDirection);
+
+        pixels[index] = color.toPixel();
+    }else {
+        pixels[index] = Pixel(0,0,0);
     }
 
-    pixels[index] = hit ? Pixel(k, k, k) : Pixel(0, 0, 0);
 }
 
 

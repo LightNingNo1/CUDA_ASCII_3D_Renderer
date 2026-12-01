@@ -39,6 +39,8 @@ add_executable(CUDA_ASCII_3D_Renderer
         include/renderer/Camera/GPUCameraManager.cuh
         include/renderer/RayTracingKernel.cuh
         include/renderer/Image/Pixel.cuh
+        include/renderer/Image/ImageBuffer.cuh
+        include/renderer/Image/Color.cuh
 )
 
 target_include_directories(CUDA_ASCII_3D_Renderer
