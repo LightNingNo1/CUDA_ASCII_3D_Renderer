@@ -7,6 +7,7 @@
 
 #include "renderer/Image/Pixel.cuh"
 #include "math/Vector3.cuh"
+#include "Light/PointLight.cuh"
 
 struct Color {
     float r;
@@ -35,17 +36,40 @@ struct Color {
     // Lambert 漫反射颜色计算
     __host__ __device__
     Color calculateDiffuseColor(
+        const Vector3& point,
         const Vector3& normal,
-        const Vector3& lightDirection
-    ) {
+        const PointLight& light
+    ) const {
+
+        // 从交点指向光源
+        Vector3 lightVector = light.position - point;
+
+        // 光源距离
+        float distanceSquared = lightVector.dot(lightVector);
+
+        if (distanceSquared <= 1e-8f) {
+            return Color(
+                r * light.ambient,
+                g * light.ambient,
+                b * light.ambient
+            );
+        }
+
+        // 单位光照方向
+        Vector3 lightDirection = lightVector.normalized();
+
+        // Lambert 漫反射
         float diffuse = fmaxf(
             0.0f,
-            normal.dot(lightDirection)    //交点方向指向光源方向与法向量的点积
+            normal.dot(lightDirection)
         );
 
-        constexpr float ambient = 0.15f;
+        // 当前阶段先不考虑距离衰减
+        float intensity =
+            light.ambient + light.intensity * diffuse;
 
-        float intensity = ambient + (1.0f - ambient) * diffuse;
+        // 限制亮度范围
+        intensity = fminf(intensity, 1.0f);
 
         return Color(
             r * intensity,
@@ -53,6 +77,8 @@ struct Color {
             b * intensity
         );
     }
+
+
 
 };
 

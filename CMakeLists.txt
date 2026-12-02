@@ -41,6 +41,8 @@ add_executable(CUDA_ASCII_3D_Renderer
         include/renderer/Image/Pixel.cuh
         include/renderer/Image/ImageBuffer.cuh
         include/renderer/Image/Color.cuh
+        include/renderer/Light/PointLight.cuh
+        include/renderer/Light/Shadow.cuh
 )
 
 target_include_directories(CUDA_ASCII_3D_Renderer

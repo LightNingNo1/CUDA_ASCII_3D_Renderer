@@ -15,7 +15,9 @@
 #include "Hit/HitRecord.cuh"
 #include "Image/Color.cuh"
 #include "Image/Pixel.cuh"
+#include "renderer/Light/Shadow.cuh"
 #include "Image/ImageBuffer.cuh"
+#include "renderer/Light/PointLight.cuh"
 
 // 每个线程负责一个像素的射线求交
 __global__
@@ -60,12 +62,38 @@ void rayHitTestKernel(
     );
 
     if (hit) {
+        PointLight light(
+    Vector3(-3.0f, 10.0f, -6.0f),
+    0.85f,
+    0.15f
+        );
+
+        bool inShadow = isInShadow(*scene, record.point, record.normal, light);
+
         Vector3 lightDirection (-1.0f, 1.0f, 1.0f);
         lightDirection = lightDirection.normalized();
 
         Color albedo(1.0f, 1.0f, 1.0f);
 
-        Color color = albedo.calculateDiffuseColor(record.normal, lightDirection);
+        Color color;
+        if (inShadow) {
+
+            // 阴影区域只保留环境光
+            color = Color(
+                albedo.r * light.ambient,
+                albedo.g * light.ambient,
+                albedo.b * light.ambient
+            );
+
+        } else {
+
+            // 非阴影区域计算正常漫反射
+            color = albedo.calculateDiffuseColor(
+                record.point,
+                record.normal,
+                light
+            );
+        }
 
         pixels[index] = color.toPixel();
     }else {
