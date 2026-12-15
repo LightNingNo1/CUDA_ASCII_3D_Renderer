@@ -77,6 +77,7 @@
 | Ray-Triangle | 光线与三角形求交 | 已实现         |
 | Lighting     | 光照与着色 | 待开发         |
 | Camera       | 摄像机系统 | 待完善         |
+| AmbientOcclusion|环境光遮蔽| 待完善         |
 | Scene        | 场景管理 | 待完善         |
 | Shadow       | 阴影计算 | 待开发         |
 

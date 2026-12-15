@@ -43,6 +43,8 @@ add_executable(CUDA_ASCII_3D_Renderer
         include/renderer/Image/Color.cuh
         include/renderer/Light/PointLight.cuh
         include/renderer/Light/Shadow.cuh
+        include/renderer/Light/AmbientOcclusion.cuh
+        include/renderer/Light/AOsample.cuh
 )
 
 target_include_directories(CUDA_ASCII_3D_Renderer

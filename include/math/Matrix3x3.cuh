@@ -28,6 +28,29 @@ struct Matrix3x3 {
             {v0.y, v1.y, v2.y},
             {v0.z, v1.z, v2.z}} {}
 
+    // 根据单位法线构造正交矩阵
+    __host__ __device__
+    explicit Matrix3x3(const Vector3& normal) {
+
+        Vector3 helper =
+            fabsf(normal.y) < 0.999f
+                ? Vector3(0, 1, 0)
+                : Vector3(1, 0, 0);
+
+        Vector3 tangent =
+            helper.cross(normal).normalized();
+
+        Vector3 bitangent =
+            normal.cross(tangent);
+
+        // 复用已有的三向量构造函数
+        *this = Matrix3x3(
+            tangent,
+            bitangent,
+            normal
+        );
+    }
+
     //求行列式
     __host__ __device__
     float determinant() const {

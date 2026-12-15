@@ -18,6 +18,7 @@
 #include "renderer/Light/Shadow.cuh"
 #include "Image/ImageBuffer.cuh"
 #include "renderer/Light/PointLight.cuh"
+#include "renderer/Light/AmbientOcclusion.cuh"
 
 // 每个线程负责一个像素的射线求交
 __global__
@@ -62,16 +63,43 @@ void rayHitTestKernel(
     );
 
     if (hit) {
-        PointLight light(
-    Vector3(-3.0f, 10.0f, -6.0f),
-    0.85f,
-    0.15f
-        );
+        // AO 检测半径
+        constexpr float aoRadius = 1.5f;
+
+        // 计算环境光可见度
+        float ambientVisibility =
+            calculateAmbientVisibility(
+                *scene,
+                record.point,
+                record.normal,
+                aoRadius
+            );
+
+        //AO 灰度可视化
+        constexpr bool debugAO = false;
+
+        if (debugAO) {
+
+            Color aoColor(
+                ambientVisibility,
+                ambientVisibility,
+                ambientVisibility
+            );
+
+            pixels[index] = aoColor.toPixel();
+
+            return;
+        }
+
+        PointLight light( Vector3(4.0f, 7.0f, -1.0f), 0.85f, 0.15f);
+
+        // 环境光遮蔽
+        light.ambient *= ambientVisibility;
 
         bool inShadow = isInShadow(*scene, record.point, record.normal, light);
 
-        Vector3 lightDirection (-1.0f, 1.0f, 1.0f);
-        lightDirection = lightDirection.normalized();
+        // lightDirection (-1.0f, 1.0f, 1.0f);
+        //lightDirection = lightDirection.normalized();
 
         Color albedo(1.0f, 1.0f, 1.0f);
 
@@ -94,6 +122,8 @@ void rayHitTestKernel(
                 light
             );
         }
+
+
 
         pixels[index] = color.toPixel();
     }else {
