@@ -45,6 +45,7 @@ add_executable(CUDA_ASCII_3D_Renderer
         include/renderer/Light/Shadow.cuh
         include/renderer/Light/AmbientOcclusion.cuh
         include/renderer/Light/AOsample.cuh
+        include/math/Transform.cuh
 )
 
 target_include_directories(CUDA_ASCII_3D_Renderer

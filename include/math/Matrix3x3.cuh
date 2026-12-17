@@ -148,6 +148,72 @@ struct Matrix3x3 {
         };
     }
 
+    //单位矩阵
+    __host__ __device__
+    static Matrix3x3 identity() {
+
+        return Matrix3x3(
+            1.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 1.0f
+        );
+    }
+
+    // 绕任意轴旋转
+    // axis  : 旋转轴方向
+    // angle : 旋转角度，单位为弧度
+    __host__ __device__
+    static Matrix3x3 rotationAxis(
+        const Vector3& axis,
+        float angle
+    ) {
+        // 检查旋转轴是否有效
+        float lenSquared = axis.lengthSquared();
+
+        if (lenSquared < 1e-16f) {
+            return Matrix3x3(
+                1, 0, 0,
+                0, 1, 0,
+                0, 0, 1
+            );
+        }
+
+        // 旋转轴归一化
+        Vector3 k =
+            axis * (1.0f / sqrtf(lenSquared));
+
+        float x = k.x;
+        float y = k.y;
+        float z = k.z;
+
+        // 三角函数
+        float c = cosf(angle);
+        float s = sinf(angle);
+        float t = 1.0f - c;
+
+        // Rodrigues 旋转矩阵
+        // c+tx²,   txy-sz,    txz+sy
+        // txy+sz,  c+ty²,     tyz-sx
+        // txz-sy,  tyz+sx,    c+tz²
+        return Matrix3x3(
+
+            c + t*x*x,
+            t*x*y - s*z,
+            t*x*z + s*y,
+
+            t*x*y + s*z,
+            c + t*y*y,
+            t*y*z - s*x,
+
+            t*x*z - s*y,
+            t*y*z + s*x,
+            c + t*z*z
+        );
+    }
+
+
+
+
 };
 
 // inline std::ostream& operator<<(std::ostream& os, const Matrix3x3& m) {

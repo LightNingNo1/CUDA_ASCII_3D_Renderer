@@ -133,4 +133,5 @@ void rayHitTestKernel(
 }
 
 
+
 #endif //CUDA_ASCII_3D_RENDERER_RAYTRACINGKERNEL_CUH
